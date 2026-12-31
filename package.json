@@ -1,1 +1,1 @@
-{"name":"attachment-search","version":"1.0.0","private":true,"type":"module","main":"server.js","dependencies":{"pg":"^8.16.0"}}
+{"name":"attachment-search","version":"1.0.0","private":true,"license":"MIT","type":"module","main":"server.js","dependencies":{"pg":"^8.16.0"}}

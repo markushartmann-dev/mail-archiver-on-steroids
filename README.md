@@ -28,3 +28,7 @@ Nach Änderungen am Code reicht ein Neustart des Containers. Hat sich `init.sql`
 - Die Datenbankrolle `mailsearch` darf nur einzelne Spalten lesen und löscht über zwei eigene Funktionen. Gesperrte Mails bleiben erhalten.
 - Eigene Daten liegen im Schema `anhangsuche`, die Tabellen von mail-archiver werden nicht umgebaut.
 - Genutzt mit mail-archiver 2612.1 und Postgres 17. Nach Updates von mail-archiver kann sich das Datenbankschema ändern.
+
+## Lizenz
+
+[MIT](LICENSE)
