@@ -1,0 +1,58 @@
+# Ergaenzung fuer den bestehenden mail-archiver-Stack. Passwoerter gehoeren in die Umgebung (.env oder Portainer), nicht in diese Datei.
+# Erwartet einen Postgres-Dienst "postgres" und die Datenbank "MailArchiver" mit dem Besitzer "mailuser".
+services:
+  # Legt die eingeschraenkte Datenbankrolle an und beendet sich dann (Status "exited" ist normal)
+  attachment-search-init:
+    image: postgres:17-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailarchive-app:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: mailuser
+      PGDATABASE: MailArchiver
+      PGPASSWORD: ${DB_PASSWORD:?}
+      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:?}
+    entrypoint: ["/bin/sh", "-c", "psql -q -v pw=\"$$SEARCH_DB_PASSWORD\" -f /init.sql"]
+    volumes:
+      - ./attachment-search/init.sql:/init.sql:ro
+    networks: [mailarchiver]
+
+  attachment-search:
+    image: node:24-alpine
+    restart: on-failure:5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      attachment-search-init:
+        condition: service_completed_successfully
+    ports: ["8661:8080"]
+    working_dir: /app
+    command: ["node", "server.js"]
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres
+      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:?}
+      SEARCH_PASSWORD: ${SEARCH_PASSWORD:?}
+      ARCHIVER_URL_LAN: http://nas.example:8660
+      # Optional
+      # ARCHIVER_URL_PUBLIC: https://mail.example.org
+      # PAPERLESS_URL: http://nas.example:8777
+      # PAPERLESS_URL_PUBLIC: https://paperless.example.org
+      # PAPERLESS_TOKEN: ${PAPERLESS_TOKEN}
+    volumes:
+      - ./attachment-search:/app:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks: [mailarchiver]
+
+networks:
+  mailarchiver:
